@@ -1,7 +1,7 @@
 // The bet slip: pure reducer + localStorage persistence. Selections remember
 // the price they were added at; the bet itself is priced by ProphetX's
 // estimate when betting opens.
-import type { Game, Side, SlipSelection } from '../types'
+import type { Game, Market, Side, SlipSelection } from '../types'
 
 export const SLIP_KEY = 'gnoesis.slip.v1'
 export const MAX_SELECTIONS = 10
@@ -10,13 +10,14 @@ export function selectionId(gameId: string, market: string, selection: string): 
   return `${gameId}|${market}|${selection}`
 }
 
-export function fromSide(game: Game, side: Side, now = Date.now()): SlipSelection {
+export function fromSide(game: Game, side: Side, now = Date.now(), market: Market = 'moneyline'): SlipSelection {
   return {
-    id: selectionId(game.id, 'moneyline', side.code),
+    id: selectionId(game.id, market, side.code),
     game_id: game.id,
     game_title: game.title,
-    market: 'moneyline',
+    market,
     selection: side.code,
+    line: side.line ?? null,
     label: side.name,
     price: side.price,
     price_kind: side.price_source?.kind ?? null,
@@ -30,13 +31,13 @@ export type SlipAction =
   | { type: 'remove'; id: string }
   | { type: 'clear' }
 
-/** Toggle adds or removes; one selection per game (picking the other side replaces it). */
+/** Toggle adds or removes; one selection per game and market (picking the other side replaces it). */
 export function slipReducer(state: SlipSelection[], action: SlipAction): SlipSelection[] {
   switch (action.type) {
     case 'toggle': {
       const sel = action.selection
       if (state.some(s => s.id === sel.id)) return state.filter(s => s.id !== sel.id)
-      const rest = state.filter(s => s.game_id !== sel.game_id)
+      const rest = state.filter(s => !(s.game_id === sel.game_id && s.market === sel.market))
       return [...rest, sel].slice(-MAX_SELECTIONS)
     }
     case 'remove':
@@ -51,7 +52,9 @@ export function loadSlip(storage: Pick<Storage, 'getItem'> | undefined = globalT
     const raw = storage?.getItem(SLIP_KEY)
     const parsed: unknown = raw ? JSON.parse(raw) : []
     return Array.isArray(parsed)
-      ? parsed.filter((s): s is SlipSelection => !!s && typeof s === 'object' && typeof (s as SlipSelection).id === 'string')
+      ? parsed
+        .filter((s): s is SlipSelection => !!s && typeof s === 'object' && typeof (s as SlipSelection).id === 'string')
+        .map(s => ({ ...s, market: s.market ?? 'moneyline', line: s.line ?? null }))
       : []
   } catch {
     return []

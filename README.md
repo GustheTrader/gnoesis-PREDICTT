@@ -8,9 +8,9 @@ This repo is **the app only**. Its backend is the one QS.terminal backend (`Gust
 
 | Area | State |
 |---|---|
-| Home, sports, game pages | Working on real games from QS.terminal's sports board |
+| Home, sports, game pages | Working on real games from QS.terminal's sports board; team names merged across venues (NFL/NBA/NHL/MLB from the league tables) |
 | Prices | Shown with their source. ProphetX prices when ProphetX lists the game; otherwise the best price on another exchange, marked **indicative**. Prices from books too thin to be fair are hidden. |
-| Bet slip | Picks, stake and returns before fees work. **Placing a bet is closed** until the ProphetX ISV sandbox is set up (PRD tickets GP-1 to GP-3): the backend answers with the reason. |
+| Bet slip | Winner, spread and total picks (both sides of each line), stake and returns before fees work. **Placing a bet is closed** until the ProphetX ISV sandbox is set up (PRD tickets GP-1 to GP-3): the backend answers with the reason. |
 | Accounts | Sign up / sign in with a mandatory authenticator code (shared QS.terminal accounts, role `gnoesis_user`). |
 | My bets, wallet, limits | Pages are in place; they fill in once ProphetX accounts open (GP-4, GP-6, GP-7). |
 

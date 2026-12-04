@@ -31,6 +31,27 @@ describe('slip', () => {
     expect(t.map(x => x.selection)).toEqual(['NYK'])
   })
 
+  it('keeps one pick per game AND market: a spread and a winner can sit together', () => {
+    const g = game('g1')
+    const spread = { code: 'BOS', name: 'Boston -4.5', line: -4.5, price: 0.5, american: -100, implied_pct: 50,
+      price_source: { kind: 'indicative' as const, venue: 'kalshi', venue_name: 'Kalshi' } }
+    let s = slipReducer([], { type: 'toggle', selection: fromSide(g, g.moneyline[0]) })
+    s = slipReducer(s, { type: 'toggle', selection: fromSide(g, spread, 1, 'spread') })
+    expect(s.map(x => [x.market, x.selection, x.line])).toEqual([['moneyline', 'BOS', null], ['spread', 'BOS', -4.5]])
+    const under = { ...spread, code: 'UNDER', name: 'Under 220.5', line: 220.5 }
+    const over = { ...under, code: 'OVER', name: 'Over 220.5' }
+    s = slipReducer(s, { type: 'toggle', selection: fromSide(g, over, 1, 'total') })
+    s = slipReducer(s, { type: 'toggle', selection: fromSide(g, under, 1, 'total') })
+    expect(s.filter(x => x.market === 'total').map(x => x.selection)).toEqual(['UNDER'])
+  })
+
+  it('reads slips saved before spreads existed as winner picks', () => {
+    const old = [{ id: 'g|moneyline|BOS', game_id: 'g', game_title: 'G', market: undefined, selection: 'BOS', label: 'B',
+      price: 0.5, price_kind: null, price_venue: null, added_ms: 1 }]
+    const storage = { getItem: () => JSON.stringify(old) }
+    expect(loadSlip(storage)[0]).toMatchObject({ market: 'moneyline', line: null })
+  })
+
   it('caps the slip', () => {
     let s = slipReducer([], { type: 'clear' })
     for (let i = 0; i < MAX_SELECTIONS + 3; i++) {

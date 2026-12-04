@@ -1,19 +1,26 @@
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api'
 import { BettingBanner, ErrorNote, Loading, PriceButton, StatusPill } from '../components/ui'
-import { formatAmerican } from '../lib/odds'
 import { ago, categoryName, kickoff } from '../lib/format'
 import { useFetch } from '../lib/useFetch'
-import type { LineQuote } from '../types'
+import type { Game, LineQuote, Market } from '../types'
 
-function LineRow({ label, quote, render }: { label: string; quote: LineQuote | null; render: (q: LineQuote) => string }) {
+function LineMarket({ title, game, quote, market }: { title: string; game: Game; quote: LineQuote | null; market: Market }) {
   return (
-    <div className="line-row">
-      <span className="muted">{label}</span>
-      {quote
-        ? <span>{render(quote)} <span className="muted">· {formatAmerican(quote.american)}{quote.kind === 'indicative' ? ` · indicative, ${quote.venue_name}` : ''}</span></span>
-        : <span className="muted">not offered yet</span>}
-    </div>
+    <section className="card">
+      <h2 className="section-title">{title}</h2>
+      {!quote || quote.sides.length === 0
+        ? <p className="muted small">Not offered yet.</p>
+        : (
+          <>
+            <div className="prices">{quote.sides.map(side => <PriceButton key={side.code} game={game} side={side} market={market} />)}</div>
+            {quote.price_note && <p className="muted tiny">No price: {quote.price_note}.</p>}
+            {quote.kind === 'indicative' && !quote.price_note && (
+              <p className="muted tiny">* Indicative line from {quote.venue_name}. ProphetX prices your bet when you place it.</p>
+            )}
+          </>
+        )}
+    </section>
   )
 }
 
@@ -43,12 +50,8 @@ export function GamePage() {
           <p className="muted tiny">* Indicative: the best price on another exchange, shown for reference. ProphetX prices your bet when you place it.</p>
         )}
       </section>
-      <section className="card">
-        <h2 className="section-title">Lines</h2>
-        <LineRow label="Spread" quote={game.spread} render={q => `${q.code ?? ''} ${q.line !== null && q.line > 0 ? '+' : ''}${q.line ?? ''}`} />
-        <LineRow label="Total" quote={game.total} render={q => `Over ${q.line ?? ''}`} />
-        <p className="muted tiny">Spread and total bets open with ProphetX betting.</p>
-      </section>
+      <LineMarket title="Spread" game={game} quote={game.spread} market="spread" />
+      <LineMarket title="Total" game={game} quote={game.total} market="total" />
       <p className="muted tiny">Prices updated {ago(game.as_of_ms)}.</p>
     </div>
   )

@@ -6,7 +6,9 @@ import { Link } from 'react-router-dom'
 import { api, ApiError } from '../api'
 import { formatPct, formatUsd, parseStake, payout } from '../lib/odds'
 import { useApp } from '../state'
-import type { SlipSelection } from '../types'
+import type { Market, SlipSelection } from '../types'
+
+const MARKET_LABEL: Record<Market, string> = { moneyline: 'winner', spread: 'spread', total: 'total' }
 
 function SlipRow({ sel }: { sel: SlipSelection }) {
   const { dispatch, account } = useApp()
@@ -20,7 +22,7 @@ function SlipRow({ sel }: { sel: SlipSelection }) {
     if (!stake) return
     setBusy(true); setMessage(null)
     try {
-      await api.estimate({ game_id: sel.game_id, market: sel.market, selection: sel.selection, stake_usd: stake })
+      await api.estimate({ game_id: sel.game_id, market: sel.market, selection: sel.selection, line: sel.line, stake_usd: stake })
     } catch (e) {
       setMessage(e instanceof ApiError || e instanceof Error ? e.message : String(e))
     } finally {
@@ -33,7 +35,7 @@ function SlipRow({ sel }: { sel: SlipSelection }) {
       <div className="slip-row-head">
         <div>
           <div className="strong">{sel.label}</div>
-          <div className="muted small">{sel.game_title} · moneyline</div>
+          <div className="muted small">{sel.game_title} · {MARKET_LABEL[sel.market] ?? sel.market}</div>
         </div>
         <button type="button" className="link" aria-label={`Remove ${sel.label}`} onClick={() => dispatch({ type: 'remove', id: sel.id })}>✕</button>
       </div>

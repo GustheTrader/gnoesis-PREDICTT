@@ -11,15 +11,19 @@ export interface PriceSource {
   venue_name: string | null
 }
 
+export type Market = 'moneyline' | 'spread' | 'total'
+
 export interface Side {
-  code: string
-  name: string
+  code: string                  // team code; OVER / UNDER for totals
+  name: string                  // "Boston Celtics", "Boston Celtics -4.5", "Over 220.5"
+  line?: number | null          // spreads and totals
   price: number | null          // 0–1, what one $1-payout contract costs
   american: number | null
   implied_pct: number | null
   price_source: PriceSource | null
 }
 
+/** The consensus spread or total (the rung nearest 50%), with both sides priced. */
 export interface LineQuote {
   line: number | null
   code?: string | null          // spreads: the team the line is from
@@ -28,6 +32,8 @@ export interface LineQuote {
   kind: 'prophetx' | 'indicative'
   price: number | null
   american: number | null
+  sides: Side[]                 // spread: team -X, opponent +X; total: Over, Under
+  price_note: string | null
 }
 
 export interface Team {
@@ -115,8 +121,9 @@ export interface SlipSelection {
   id: string                    // game id + market + selection
   game_id: string
   game_title: string
-  market: 'moneyline'
-  selection: string             // outcome code
+  market: Market
+  selection: string             // outcome code, team code (spread) or OVER / UNDER
+  line: number | null
   label: string
   price: number | null          // the price when added (indicative or ProphetX)
   price_kind: 'prophetx' | 'indicative' | null

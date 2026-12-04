@@ -40,7 +40,7 @@ export const api = {
   },
   game: (id: string) => request<GameResponse>(`/api/gnoesis-predict/games/${encodeURIComponent(id)}`),
   account: () => request<AccountResponse>('/api/gnoesis-predict/account'),
-  estimate: (leg: { game_id: string; market: string; selection: string; stake_usd: number }) =>
+  estimate: (leg: { game_id: string; market: string; selection: string; line: number | null; stake_usd: number }) =>
     post<unknown>('/api/gnoesis-predict/slip/estimate', leg),
 
   // Shared accounts (QS.terminal accounts_api): Gnoesis users sign up as gnoesis_user.
